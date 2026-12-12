@@ -2,6 +2,8 @@ import { useState } from "react";
 import { ShieldAlert, ShoppingCart, ImageOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
+import { useCartStore } from "@/store/useCartStore";
+import { formatPricePLN } from "@/lib/cartUtils";
 
 export function ProductCard({ product, onAddToCart }) {
   const {
@@ -16,7 +18,12 @@ export function ProductCard({ product, onAddToCart }) {
   } = product;
 
   const [failedImageUrl, setFailedImageUrl] = useState(null);
+  const quantityInCart = useCartStore(
+    (state) => state.items.find((item) => item.id === id)?.quantity ?? 0
+  );
   const showImage = Boolean(image_url) && failedImageUrl !== image_url;
+  const isOutOfStock = in_stock <= 0;
+  const reachedStockLimit = !isOutOfStock && quantityInCart >= in_stock;
 
   return (
     <div className="group relative flex flex-col overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/50 transition-colors hover:border-zinc-700">
@@ -59,7 +66,7 @@ export function ProductCard({ product, onAddToCart }) {
           </Link>
 
           <p className="shrink-0 font-semibold text-zinc-100">
-            {price.toFixed(2)} zł
+            {formatPricePLN(price)}
           </p>
         </div>
 
@@ -72,12 +79,18 @@ export function ProductCard({ product, onAddToCart }) {
         <div className="mt-auto pt-4">
           <Button
             onClick={() => onAddToCart?.(product)}
-            className="w-full"
+            className="w-full overflow-hidden"
             variant="destructive"
-            disabled={in_stock === 0}
+            disabled={isOutOfStock || reachedStockLimit}
           >
-            <ShoppingCart className="mr-2 h-4 w-4" />
-            {in_stock > 0 ? "Do koszyka" : "Brak w magazynie"}
+            <ShoppingCart className="mr-2 h-4 w-4 shrink-0" />
+            <span className="truncate">
+              {isOutOfStock
+                ? "Brak w magazynie"
+                : reachedStockLimit
+                  ? "Limit w koszyku"
+                  : "Do koszyka"}
+            </span>
           </Button>
         </div>
       </div>
