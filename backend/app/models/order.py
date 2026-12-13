@@ -10,9 +10,9 @@ class Order(SQLModel, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     items: list["OrderItem"] = Relationship(
-            back_populates="order",
-            sa_relationship_kwargs={"cascade": "all, delete-orphan"}
-        )
+        back_populates="order",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
 
 
 class OrderItem(SQLModel, table=True):
