@@ -23,3 +23,7 @@ class OrderItem(SQLModel, table=True):
     unit_price: float
 
     order: Optional["Order"] = Relationship(back_populates="items")
+
+class ReservationCode(SQLModel, table=True):
+    year: int = Field(default_factory=lambda: datetime.now().year, primary_key=True)
+    last_number: int = Field(default=1, gt=0)
