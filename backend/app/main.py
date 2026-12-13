@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 from app.database import init_db
 from app.core.config import settings
 from app.routers.products import router as products_router
+from app.routers.orders import router as orders_router
 from exceptions import BusinessValidationError, ResourceNotFoundError
 
 @asynccontextmanager
@@ -27,6 +28,7 @@ app.add_middleware(
 )
 
 app.include_router(products_router)
+app.include_router(orders_router)
 
 @app.get("/")
 def root() -> dict[str, str]:
