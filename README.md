@@ -62,8 +62,8 @@ Built as part of the *Internet Technologies* (Technologie Internetowe) academic 
 
 ### Phase 3: Domain Compliance & Shopping Experience
 - [x] Shopping cart & local state persistence
-- [ ] Regulated goods workflow (permit number validation & in-store pickup booking)
-- [ ] Order placement & reservation pipeline
+- [x] Regulated goods workflow (permit number validation & in-store pickup booking)
+- [x] Order placement & reservation pipeline
 
 ### Phase 4: Authentication, Administration & Deployment
 - [ ] JWT-based user authentication & authorization
