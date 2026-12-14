@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 from fastapi.testclient import TestClient
 from httpx import Response
@@ -47,7 +47,7 @@ def test_create_order_success_decrements_stock(
     sample_products: dict[str, Product],
 ) -> None:
     product: Product = sample_products["standard"]
-    current_year: int = datetime.now().year
+    current_year: int = datetime.now(timezone.utc).year
 
     response: Response = client.post(
         "/api/orders",
@@ -76,7 +76,7 @@ def test_create_order_increments_reservation_code(
     sample_products: dict[str, Product],
 ) -> None:
     product: Product = sample_products["standard"]
-    current_year: int = datetime.now().year
+    current_year: int = datetime.now(timezone.utc).year
     payload: dict[str, Any] = {
         "has_permit_statement": False,
         "items": [{"product_id": product.id, "quantity": 1}],
@@ -131,6 +131,8 @@ def test_create_order_aggregates_duplicate_items(
         },
     )
     assert fail_response.status_code == 400
+    assert isinstance(fail_response.json()["detail"], str)
+    assert fail_response.json()["detail"]
 
 
 def test_create_order_permit_requirement(
@@ -148,6 +150,8 @@ def test_create_order_permit_requirement(
         },
     )
     assert rejected.status_code == 400
+    assert isinstance(rejected.json()["detail"], str)
+    assert rejected.json()["detail"]
     session.refresh(permit_product)
     assert permit_product.in_stock == 2
 
@@ -183,6 +187,8 @@ def test_create_order_insufficient_stock_rolls_back_all_changes(
     )
 
     assert response.status_code == 400
+    assert isinstance(response.json()["detail"], str)
+    assert response.json()["detail"]
     session.refresh(standard_product)
     session.refresh(permit_product)
     assert standard_product.in_stock == 5
