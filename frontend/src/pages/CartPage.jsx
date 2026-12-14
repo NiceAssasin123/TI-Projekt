@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ShoppingCart,
   Trash2,
@@ -11,10 +11,12 @@ import {
   ImageOff,
   ArrowLeft,
   Loader2,
+  LogIn,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { useCartStore } from "@/store/useCartStore";
+import { useAuthStore } from "@/store/useAuthStore";
 import {
   calculateCartTotal,
   formatPricePLN,
@@ -24,10 +26,16 @@ import {
 } from "@/lib/cartUtils";
 
 export default function CartPage() {
+  const navigate = useNavigate();
+
   const items = useCartStore((state) => state.items);
   const updateQuantity = useCartStore((state) => state.updateQuantity);
   const removeItem = useCartStore((state) => state.removeItem);
   const clearCart = useCartStore((state) => state.clearCart);
+
+  const token = useAuthStore((state) => state.token);
+  const user = useAuthStore((state) => state.user);
+  const isAuthenticated = Boolean(token && user);
 
   const [hasPermitStatement, setHasPermitStatement] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -44,7 +52,7 @@ export default function CartPage() {
 
   const handleSubmitOrder = async (e) => {
     e.preventDefault();
-    if (items.length === 0 || submitting) return;
+    if (!isAuthenticated || items.length === 0 || submitting) return;
 
     setSubmitting(true);
     setError(null);
@@ -58,7 +66,11 @@ export default function CartPage() {
       setHasPermitStatement(false);
     } catch (err) {
       console.error("Błąd składania rezerwacji:", err);
-      setError(extractOrderErrorMessage(err));
+      if (err?.response?.status === 401) {
+        setError("Twoja sesja wygasła. Zaloguj się ponownie, aby złożyć rezerwację.");
+      } else {
+        setError(extractOrderErrorMessage(err));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -269,70 +281,97 @@ export default function CartPage() {
             Podsumowanie rezerwacji
           </h2>
 
-          <form onSubmit={handleSubmitOrder} className="space-y-5">
-            <div className="space-y-2 border-b border-zinc-800 pb-4 text-sm">
-              <div className="flex justify-between text-zinc-400">
-                <span>Odbiór osobisty w sklepie</span>
-                <span className="text-zinc-200">0,00 zł</span>
-              </div>
-              <div className="flex justify-between pt-2 text-base font-bold text-white">
-                <span>Razem do zapłaty</span>
-                <span>{formatPricePLN(total)}</span>
-              </div>
+          <div className="mb-5 space-y-2 border-b border-zinc-800 pb-4 text-sm">
+            <div className="flex justify-between text-zinc-400">
+              <span>Odbiór osobisty w sklepie</span>
+              <span className="text-zinc-200">0,00 zł</span>
             </div>
+            <div className="flex justify-between pt-2 text-base font-bold text-white">
+              <span>Razem do zapłaty</span>
+              <span>{formatPricePLN(total)}</span>
+            </div>
+          </div>
 
-            {requiresPermit && (
-              <div className="rounded-lg border border-red-500/30 bg-red-500/5 p-4">
-                <div className="mb-2 flex items-center gap-2 text-sm font-medium text-red-400">
-                  <ShieldAlert className="h-4 w-4 shrink-0" />
-                  <span>Towar koncesjonowany w koszyku</span>
+          {!isAuthenticated ? (
+            <div className="space-y-4">
+              <div className="rounded-lg border border-zinc-800 bg-zinc-950/70 p-4 text-sm text-zinc-300">
+                Aby złożyć rezerwację, musisz być zalogowany (wymagana
+                weryfikacja pełnoletności 18+ przy rejestracji). Twój koszyk
+                zostanie zachowany.
+              </div>
+
+              {error && (
+                <div className="flex items-start gap-2 rounded-lg border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-400">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{error}</span>
                 </div>
-                <label className="flex cursor-pointer items-start gap-3 text-xs leading-relaxed text-zinc-300">
-                  <input
-                    type="checkbox"
-                    checked={hasPermitStatement}
-                    onChange={(e) => setHasPermitStatement(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-zinc-700 bg-zinc-900 text-red-500 focus:ring-red-500/20"
-                  />
-                  <span>
-                    Oświadczam, że posiadam ważne pozwolenie na broń oraz
-                    zaświadczenie uprawniające do nabycia broni (promesę),
-                    które okażę przy odbiorze osobistym w sklepie.
-                  </span>
-                </label>
-              </div>
-            )}
-
-            {error && (
-              <div className="flex items-start gap-2 rounded-lg border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-400">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            <Button
-              type="submit"
-              size="lg"
-              disabled={submitting || (requiresPermit && !hasPermitStatement)}
-              variant={requiresPermit ? "destructive" : "default"}
-              className="w-full text-base"
-            >
-              {submitting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Przetwarzanie...
-                </>
-              ) : (
-                "Złóż rezerwację"
               )}
-            </Button>
 
-            {requiresPermit && !hasPermitStatement && (
-              <p className="text-center text-xs text-zinc-500">
-                Zaznacz oświadczenie o promesie, aby odblokować rezerwację.
-              </p>
-            )}
-          </form>
+              <Button
+                type="button"
+                size="lg"
+                onClick={() => navigate("/login", { state: { from: "/cart" } })}
+                className="w-full bg-zinc-100 text-base text-zinc-950 hover:bg-zinc-300"
+              >
+                <LogIn className="mr-2 h-4 w-4" />
+                Zaloguj się, aby złożyć rezerwację
+              </Button>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmitOrder} className="space-y-5">
+              {requiresPermit && (
+                <div className="rounded-lg border border-red-500/30 bg-red-500/5 p-4">
+                  <div className="mb-2 flex items-center gap-2 text-sm font-medium text-red-400">
+                    <ShieldAlert className="h-4 w-4 shrink-0" />
+                    <span>Towar koncesjonowany w koszyku</span>
+                  </div>
+                  <label className="flex cursor-pointer items-start gap-3 text-xs leading-relaxed text-zinc-300">
+                    <input
+                      type="checkbox"
+                      checked={hasPermitStatement}
+                      onChange={(e) => setHasPermitStatement(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 shrink-0 rounded border-zinc-700 bg-zinc-900 text-red-500 focus:ring-red-500/20"
+                    />
+                    <span>
+                      Oświadczam, że posiadam ważne pozwolenie na broń oraz
+                      zaświadczenie uprawniające do nabycia broni (promesę),
+                      które okażę przy odbiorze osobistym w sklepie.
+                    </span>
+                  </label>
+                </div>
+              )}
+
+              {error && (
+                <div className="flex items-start gap-2 rounded-lg border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-400">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <Button
+                type="submit"
+                size="lg"
+                disabled={submitting || (requiresPermit && !hasPermitStatement)}
+                variant={requiresPermit ? "destructive" : "default"}
+                className="w-full text-base"
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Przetwarzanie...
+                  </>
+                ) : (
+                  "Złóż rezerwację"
+                )}
+              </Button>
+
+              {requiresPermit && !hasPermitStatement && (
+                <p className="text-center text-xs text-zinc-500">
+                  Zaznacz oświadczenie o promesie, aby odblokować rezerwację.
+                </p>
+              )}
+            </form>
+          )}
         </aside>
       </div>
     </div>
