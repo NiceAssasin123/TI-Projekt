@@ -3,7 +3,7 @@ from app.schemas import OrderCreate, OrderItemCreate
 from app.models import Product, ReservationCode, Order, OrderItem
 from app.exceptions import ResourceNotFoundError, InsufficientStockError, PermitRequiredError
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import datetime, timezone
 
 def create_order(order_data: OrderCreate, session: Session) -> Order:
     order_items: list[OrderItemCreate] = _aggregate_item_quantities(order_data.items)
@@ -67,7 +67,7 @@ def _validate_permit_requirement(products: dict[int, Product], has_permit_statem
             raise PermitRequiredError()
 
 def _generate_reservation_code(session: Session) -> str:
-    current_year: int = datetime.now().year
+    current_year: int = datetime.now(timezone.utc).year
     select_query = select(ReservationCode).where(col(ReservationCode.year) == current_year)
     result: ReservationCode | None = session.exec(select_query).first()
     if result is None:

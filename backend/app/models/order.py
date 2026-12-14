@@ -25,5 +25,5 @@ class OrderItem(SQLModel, table=True):
     order: Optional["Order"] = Relationship(back_populates="items")
 
 class ReservationCode(SQLModel, table=True):
-    year: int = Field(default_factory=lambda: datetime.now().year, primary_key=True)
+    year: int = Field(default_factory=lambda: datetime.now(timezone.utc).year, primary_key=True)
     last_number: int = Field(default=1, gt=0)
