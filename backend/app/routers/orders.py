@@ -1,9 +1,9 @@
 from fastapi import APIRouter, status, Depends
 from sqlmodel import Session
-from schemas import OrderRead, OrderCreate
-from models import Order
-from database import get_session
-from services.order_service import create_order
+from app.schemas import OrderRead, OrderCreate
+from app.models import Order
+from app.database import get_session
+from app.services.order_service import create_order
 
 router = APIRouter(prefix="/api/orders", tags=["orders"])
 

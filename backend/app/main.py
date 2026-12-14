@@ -7,7 +7,7 @@ from app.database import init_db
 from app.core.config import settings
 from app.routers.products import router as products_router
 from app.routers.orders import router as orders_router
-from exceptions import BusinessValidationError, ResourceNotFoundError
+from app.exceptions import BusinessValidationError, ResourceNotFoundError
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
